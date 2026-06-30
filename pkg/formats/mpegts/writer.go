@@ -338,6 +338,18 @@ func (w *Writer) WriteDVBSubtitle(
 	return w.writeData(track, true, pts, streamIDPrivate, data)
 }
 
+// WriteSCTE35 writes a SCTE-35 splice_info_section. splice must be the raw,
+// self-framed splice_info_section bytes (starting with table_id 0xFC) -
+// no extra wrapping is applied, since SCTE-35's own framing is already
+// sufficient for a reader to find message boundaries.
+func (w *Writer) WriteSCTE35(
+	track *Track,
+	pts int64,
+	splice []byte,
+) error {
+	return w.writeData(track, true, pts, streamIDPrivate, splice)
+}
+
 func (w *Writer) writeVideo(
 	track *Track,
 	pts int64,

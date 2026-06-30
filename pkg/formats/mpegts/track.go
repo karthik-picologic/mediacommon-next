@@ -16,6 +16,12 @@ const (
 	klvaIdentifier = 'K'<<24 | 'L'<<16 | 'V'<<8 | 'A'
 )
 
+// streamTypeSCTE35 is the PMT stream_type registered for ANSI/SCTE 35
+// splice_info_section messages. Not yet defined as a named constant in
+// go-astits, so declared locally - the underlying value (0x86) is part of
+// the SCTE-35/MPEG-2 spec, not something this fork invents.
+const streamTypeSCTE35 = astits.StreamType(0x86)
+
 // MISB ST 1402, Table 4
 const (
 	metadataApplicationFormatGeneral            = 0x0100
@@ -257,6 +263,9 @@ func findCodec(dem *robustDemuxer, es *astits.PMTElementaryStream) (codecs.Codec
 				Synchronous: true,
 			}, nil
 		}
+
+	case streamTypeSCTE35:
+		return &codecs.SCTE35{}, nil
 	}
 
 	return &codecs.Unsupported{}, nil
@@ -569,6 +578,12 @@ func (t Track) marshal() (*astits.PMTElementaryStream, error) {
 					},
 				},
 			},
+		}
+
+	case *codecs.SCTE35:
+		es = &astits.PMTElementaryStream{
+			ElementaryPID: t.PID,
+			StreamType:    streamTypeSCTE35,
 		}
 
 	default:

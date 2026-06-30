@@ -53,6 +53,9 @@ type ReaderOnDataKLVFunc func(pts int64, data []byte) error
 // ReaderOnDataDVBSubtitleFunc is the prototype of the callback passed to OnDataDVBSubtitle.
 type ReaderOnDataDVBSubtitleFunc func(pts int64, data []byte) error
 
+// ReaderOnDataSCTE35Func is the prototype of the callback passed to OnDataSCTE35.
+type ReaderOnDataSCTE35Func func(pts int64, splice []byte) error
+
 func findPMT(dem *robustDemuxer) (*astits.PMTData, error) {
 	for {
 		data, err := dem.nextData()
@@ -482,6 +485,16 @@ func (r *Reader) OnDataKLV(track *Track, cb ReaderOnDataKLVFunc) {
 
 // OnDataDVBSubtitle sets a callback that is called when data from a DVB subtitle track is received.
 func (r *Reader) OnDataDVBSubtitle(track *Track, cb ReaderOnDataDVBSubtitleFunc) {
+	r.onData[track.PID] = func(pts int64, _ int64, data []byte) error {
+		return cb(pts, data)
+	}
+}
+
+// OnDataSCTE35 sets a callback that is called when data from a SCTE-35
+// track is received. data is the raw splice_info_section, unwrapped from
+// any TS/PES framing - callers can pass it directly to a SCTE-35 parser
+// (e.g. checking the table_id byte) with no further processing.
+func (r *Reader) OnDataSCTE35(track *Track, cb ReaderOnDataSCTE35Func) {
 	r.onData[track.PID] = func(pts int64, _ int64, data []byte) error {
 		return cb(pts, data)
 	}
